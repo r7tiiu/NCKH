@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Khảo sát Stress</title>
+  <!-- PWA Meta -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="data:application/manifest+json,{
+    %22name%22: %22Khảo sát Stress%22,
+    %22short_name%22: %22Stress%22,
+    %22start_url%22: %22.%22,
+    %22display%22: %22standalone%22,
+    %22background_color%22: %22%231a1a2e%22,
+    %22theme_color%22: %22%231a1a2e%22,
+    %22icons%22: [{
+      %22src%22: %22data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%23e94560'/%3E%3Ctext x='50' y='55' text-anchor='middle' fill='white' font-size='40'%3E😰%3C/text%3E%3C/svg%3E%22,
+      %22sizes%22: %22100x100%22,
+      %22type%22: %22image/svg+xml%22
+    }]
+  }">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e; color: #eee; padding: 16px; max-width: 600px; margin: auto; }
+    h2 { text-align: center; color: #e94560; margin-bottom: 20px; }
+    .question { background: #16213e; border-radius: 12px; padding: 15px; margin-bottom: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .question p { margin-bottom: 10px; font-weight: 500; }
+    .options { display: flex; flex-direction: row; justify-content: space-between; gap: 5px; }
+    .options label { flex: 1; text-align: center; background: #0f3460; border-radius: 8px;
+      padding: 8px 4px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+    .options input[type="radio"] { display: none; }
+    .options input[type="radio"]:checked + span { background: #e94560; border-radius: 8px; padding: 2px 6px; }
+    .options label.selected { background: #e94560; }
+    .btn { display: block; width: 100%; padding: 14px; background: #e94560; border: none;
+      border-radius: 30px; color: white; font-size: 18px; font-weight: bold; margin-top: 20px;
+      cursor: pointer; }
+    .result { background: #16213e; border-radius: 12px; padding: 20px; margin-top: 20px;
+      display: none; }
+    .bar-container { background: #0f3460; border-radius: 6px; height: 20px; margin-bottom: 8px; }
+    .bar { height: 100%; border-radius: 6px; background: #e94560; width: 0%; }
+    .group-label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 2px; }
+    .advice { margin-top: 12px; padding: 10px; background: #0f3460; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h2>📋 Khảo sát Stress HS THPT</h2>
+  <div id="survey"></div>
+  <button class="btn" onclick="calculate()">Xem kết quả</button>
+  <div id="results" class="result"></div>
+
+  <script>
+    const questions = [
+      "1. Tôi cảm thấy khối lượng bài tập hằng ngày quá nhiều.",
+      "2. Tôi thường phải học trong thời gian dài mà không được nghỉ ngơi hợp lý.",
+      "3. Tôi cảm thấy áp lực khi phải học nhiều môn trong cùng một thời gian.",
+      "4. Tôi thường lo lắng về việc không đạt được mục tiêu học tập đã đặt ra.",
+      "5. Tôi cảm thấy việc học hiện tại vượt quá khả năng của bản thân.",
+      "6. Tôi cảm thấy mình có thể kiểm soát được áp lực học tập.",
+
+      "7. Tôi cảm thấy căng thẳng trước các kỳ kiểm tra hoặc thi quan trọng.",
+      "8. Tôi lo lắng kết quả thi sẽ ảnh hưởng đến tương lai của mình.",
+      "9. Tôi cảm thấy áp lực khi nghĩ về việc chọn ngành học hoặc nghề nghiệp tương lai.",
+      "10. Tôi thường so sánh thành tích học tập của mình với bạn bè.",
+      "11. Tôi cảm thấy cạnh tranh học tập khiến mình căng thẳng.",
+      "12. Tôi cảm thấy tự tin khi đối mặt với các kỳ thi.",
+
+      "13. Tôi thường ngủ không đủ giấc do học tập.",
+      "14. Tôi cảm thấy mệt mỏi kéo dài trong thời gian đi học.",
+      "15. Tôi khó ngủ vì suy nghĩ về bài vở hoặc điểm số.",
+      "16. Tôi thường mất tập trung khi học do căng thẳng.",
+      "17. Tôi cảm thấy sức khỏe thể chất giảm sút vì áp lực học tập.",
+      "18. Tôi vẫn có đủ thời gian cho sở thích và nghỉ ngơi.",
+
+      "19. Tôi cảm thấy áp lực từ kỳ vọng học tập của gia đình.",
+      "20. Tôi lo lắng khi bị so sánh với người khác.",
+      "21. Tôi cảm thấy khó chia sẻ áp lực học tập với cha mẹ.",
+      "22. Tôi cảm thấy gia đình chưa thực sự hiểu áp lực học tập của mình.",
+      "23. Tôi sợ làm gia đình thất vọng về kết quả học tập.",
+      "24. Tôi nhận được sự hỗ trợ tinh thần từ gia đình khi gặp áp lực.",
+
+      "25. Tôi lo lắng về việc bị người khác đánh giá.",
+      "26. Tôi cảm thấy áp lực khi giao tiếp với bạn bè hoặc thầy cô.",
+      "27. Tôi cảm thấy mạng xã hội làm mình căng thẳng hơn.",
+      "28. Tôi cảm thấy cô đơn hoặc thiếu sự hỗ trợ trong học tập.",
+      "29. Tâm trạng của tôi dễ bị ảnh hưởng bởi cảm xúc của người xung quanh.",
+      "30. Tôi từng bị bạn bè cô lập, nói xấu sau lưng hoặc lan truyền thông tin sai sự thật.",
+
+      "31. Tôi thường cảm thấy lo âu dù không có lý do rõ ràng.",
+      "32. Tôi dễ cáu gắt khi áp lực học tập tăng cao.",
+      "33. Tôi cảm thấy khó cân bằng giữa học tập và nghỉ ngơi.",
+      "34. Tôi thường cảm thấy quá tải với cuộc sống học đường.",
+      "35. Tôi cảm thấy khó thư giãn sau giờ học.",
+      "36. Tôi thường suy nghĩ quá nhiều về việc học tập."
+    ];
+
+    const reverseQuestions = [6, 12, 18, 24];
+    const weights = {
+      "Học tập": 0.1624,
+      "Thi cử & định hướng": 0.1893,
+      "Sức khỏe & giấc ngủ": 0.1586,
+      "Gia đình": 0.1741,
+      "Quan hệ xã hội": 0.1475,
+      "Bản thân": 0.1680
+    };
+
+    // Render survey
+    const surveyDiv = document.getElementById('survey');
+    questions.forEach((q, i) => {
+      const div = document.createElement('div');
+      div.className = 'question';
+      div.innerHTML = `<p>${q}</p><div class="options">
+        ${[0,1,2,3,4].map(num => `
+          <label>
+            <input type="radio" name="q${i}" value="${num}">
+            <span>${num}</span>
+          </label>
+        `).join('')}
+      </div>`;
+      // Add click handler to highlight selected
+      const optionsDiv = div.querySelector('.options');
+      optionsDiv.addEventListener('change', (e) => {
+        // Remove selected class from all labels in this group
+        optionsDiv.querySelectorAll('label').forEach(l => l.classList.remove('selected'));
+        if (e.target.checked) {
+          e.target.parentElement.classList.add('selected');
+        }
+      });
+      surveyDiv.appendChild(div);
+    });
+
+    function calculate() {
+      const answers = [];
+      for (let i = 0; i < 36; i++) {
+        const selected = document.querySelector(`input[name="q${i}"]:checked`);
+        if (!selected) {
+          alert(`Vui lòng chọn câu trả lời cho câu ${i+1}!`);
+          return;
+        }
+        let score = parseInt(selected.value);
+        if (reverseQuestions.includes(i+1)) {
+          score = 4 - score;
+        }
+        answers.push(score);
+      }
+
+      // Groups
+      const groups = [
+        answers.slice(0,6),   // Học tập
+        answers.slice(6,12),  // Thi cử
+        answers.slice(12,18), // Sức khỏe
+        answers.slice(18,24), // Gia đình
+        answers.slice(24,30), // Quan hệ xã hội
+        answers.slice(30,36)  // Bản thân
+      ];
+
+      const groupScores = groups.map(g => g.reduce((a,b) => a+b, 0) / 24 * 100);
+      const groupNames = ["Học tập", "Thi cử & định hướng", "Sức khỏe & giấc ngủ", "Gia đình", "Quan hệ xã hội", "Bản thân"];
+
+      let stress = 0;
+      for (let i = 0; i < 6; i++) {
+        stress += groupScores[i] * weights[groupNames[i]];
+      }
+
+      let level;
+      if (stress < 20) level = "Rất thấp";
+      else if (stress < 40) level = "Thấp";
+      else if (stress < 60) level = "Trung bình";
+      else if (stress < 80) level = "Cao";
+      else level = "Rất cao";
+
+      const highestIdx = groupScores.indexOf(Math.max(...groupScores));
+
+      // Display
+      const resultDiv = document.getElementById('results');
+      resultDiv.style.display = 'block';
+      resultDiv.innerHTML = `
+        <h3 style="text-align:center;">📊 Kết quả</h3>
+        ${groupNames.map((name, i) => `
+          <div class="group-label"><span>${name}</span><span>${groupScores[i].toFixed(1)}%</span></div>
+          <div class="bar-container"><div class="bar" style="width:${groupScores[i]}%"></div></div>
+        `).join('')}
+        <div style="margin-top:16px; text-align:center;">
+          <strong>Điểm Stress tổng:</strong> ${stress.toFixed(2)}%<br>
+          <strong>Mức độ:</strong> ${level}
+        </div>
+        <div class="advice">
+          <strong>Nguyên nhân nổi bật:</strong> ${groupNames[highestIdx]} (${groupScores[highestIdx].toFixed(1)}%)
+          <br><small>${adviceText(level, groupNames[highestIdx])}</small>
+        </div>
+      `;
+      window.scrollTo({ top: resultDiv.offsetTop - 20, behavior: 'smooth' });
+    }
+
+    function adviceText(level, group) {
+      if (level === "Rất cao" || level === "Cao") return "Bạn nên tìm kiếm sự hỗ trợ từ thầy cô, gia đình hoặc chuyên gia tâm lý.";
+      return "Hãy cố gắng duy trì lối sống lành mạnh, cân bằng học tập và nghỉ ngơi.";
+    }
+  </script>
+</body>
+</html>
